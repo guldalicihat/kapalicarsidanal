@@ -15,7 +15,8 @@ import Raf from "@/components/Raf";
 import GezdiklerinRaf from "@/components/GezdiklerinRaf";
 import KategoriSerit from "@/components/KategoriSerit";
 import Afis from "@/components/Afis";
-import { butceCipleri, kategoriCipleri } from "@/lib/vitrin";
+import KampanyaBandi from "@/components/KampanyaBandi";
+import { butceCipleri, indirimYuzde, kategoriCipleri } from "@/lib/vitrin";
 import type { Product } from "@/lib/catalog";
 
 const ilkCumle = (t: string) => (t.match(/^.*?[.!?](\s|$)/)?.[0] ?? t).trim();
@@ -45,11 +46,13 @@ export default async function Home() {
           <h1>Çarşıdan aracısız.</h1>
           <p className="lead-copy">Kapalıçarşı'nın atölyelerinden ve toptancılarından, ilk elden kapına.</p>
           <div className="cta">
-            {firsatlar.length > 0 && <a href="#raf-firsat" className="btn btn-gold">Süreli fırsatlar <Icon name="clock" size={18} /></a>}
+            {firsatlar.length > 0 && <a href="/firsatlar" className="btn btn-gold">Süreli fırsatlar <Icon name="clock" size={18} /></a>}
             <Link href="/ara" className="btn btn-outline">Tüm takılar</Link>
           </div>
         </div>
       </section>
+
+      <KampanyaBandi firsatSayisi={firsatlar.length} enYakin={enYakin} enYuksekIndirim={Math.max(0, ...firsatlar.map(indirimYuzde))} ustaSayisi={secki.length} />
 
       <div className="promise-strip">
         <div><Icon name="gem" /><span><b>Geniş çeşit</b>Toptancı kataloglarından</span></div>
@@ -58,7 +61,7 @@ export default async function Home() {
         <div><Icon name="truck" /><span><b>Sigortalı teslimat</b>Takip numarasıyla</span></div>
       </div>
 
-      <Raf id="firsat" baslik="Süreli fırsatlar" alt="Patronun eli açıkken yakala!" tema="firsat" yuz="/cevat/pazarlik.jpg" urunler={firsatlar} sayac={enYakin} tumuHref="/ara?firsat=1" />
+      <Raf id="firsat" baslik="Süreli fırsatlar" alt="Patronun eli açıkken yakala!" tema="firsat" yuz="/cevat/pazarlik.jpg" urunler={firsatlar} sayac={enYakin} tumuHref="/firsatlar" />
       <GezdiklerinRaf />
       <Afis p={haftaninFirsati} etiket="Haftanın fırsatı" metin="Sayaç bitince eski fiyatına döner." tema="firsat" />
       <Raf id="yeni" baslik="Yeni eklenenler" alt="Atölyelerden yeni çıkanlar" urunler={yeniler} tumuHref="/ara?sirala=yeni" />

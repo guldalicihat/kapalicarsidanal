@@ -10,6 +10,7 @@ import { useStore } from "@/lib/useStore";
 import { defaultVariant, type Product } from "@/lib/catalog";
 import { gram, tl } from "@/lib/pricing";
 import { eskiKurus, fiyatKurus, indirimYuzde } from "@/lib/vitrin";
+import { favFiyatKaydet } from "@/lib/favFiyat";
 
 function serit(p: Product): { ad: string; tur: string } | null {
   if (p.firsat) { const y = indirimYuzde(p); return { ad: y > 0 ? `Süreli fırsat · %${y}` : "Süreli fırsat", tur: "firsat" }; }
@@ -19,10 +20,10 @@ function serit(p: Product): { ad: string; tur: string } | null {
   return null;
 }
 
-export default function ProductCard({ p }: { p: Product; usta?: boolean }) {
+export default function ProductCard({ p, etiket }: { p: Product; usta?: boolean; etiket?: { ad: string; tur: string } }) {
   const { fav, toggleFav } = useStore();
   const v = defaultVariant(p);
-  const s = serit(p);
+  const s = etiket ?? serit(p);
   const eski = eskiKurus(p);
   const on = fav.includes(p.kod);
   const stok = p.varyantlar.some((x) => x.stok === "kendi") ? "kendi" : p.varyantlar.some((x) => x.stok === "tedarikci") ? "tedarikci" : "yok";
@@ -48,9 +49,10 @@ export default function ProductCard({ p }: { p: Product; usta?: boolean }) {
             {p.yorumSayisi ? <><Stars deger={p.puan ?? 0} size={11} /><span className="num">{(p.puan ?? 0).toLocaleString("tr-TR")} ({p.yorumSayisi})</span></>
               : <span>{p.ayar} ayar · {gram(v.netMg)}{p.pirlanta ? ` · ${p.pirlanta.karat}` : ""}</span>}
           </span>
+          <span className="uk-lira"><span className="coin">₺</span><span className="num">+{tl(Math.floor(fiyatKurus(p) / 100))} Altın Lira</span></span>
         </span>
       </Link>
-      <button className={`uk-fav${on ? " on" : ""}`} onClick={() => toggleFav(p.kod)} aria-pressed={on} aria-label={on ? "Favorilerden çıkar" : "Favorilere ekle"}>
+      <button className={`uk-fav${on ? " on" : ""}`} onClick={() => { favFiyatKaydet(p.kod, on ? null : fiyatKurus(p)); toggleFav(p.kod); }} aria-pressed={on} aria-label={on ? "Favorilerden çıkar" : "Favorilere ekle"}>
         <Icon name="heart" size={17} />
       </button>
     </article>

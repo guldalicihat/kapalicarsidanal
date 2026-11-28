@@ -11,6 +11,7 @@ import { UrunGuvenceleri } from "./Guvence";
 import UstaDurtme from "./UstaDurtme";
 import Portal from "./Portal";
 import { gezildiKaydet } from "./GezdiklerinRaf";
+import { favFiyatKaydet } from "@/lib/favFiyat";
 import { useStore } from "@/lib/useStore";
 import { STOK_METNI, defaultVariant, firsatPrice, variantPrice, type Product } from "@/lib/catalog";
 import { gram, tl } from "@/lib/pricing";
@@ -109,7 +110,7 @@ export default function ProductView({ p, yorumlar, raflar }: { p: Product; yorum
             </div>
             {firsat && <span className="tag tag-sale" style={{ position: "absolute", top: 12, left: 12, zIndex: 2, pointerEvents: "none" }}>Süreli fırsat</span>}
             <span className="gal-sayi">{view + 1}/4</span>
-            <button className={`fav${on ? " on" : ""}`} style={{ position: "absolute", zIndex: 2 }} onClick={() => { toggleFav(p.kod); setToast(on ? "Favorilerden çıkarıldı" : "Favorilere eklendi"); }} aria-pressed={on} aria-label={on ? "Favorilerden çıkar" : "Favorilere ekle"}><Icon name="heart" size={18} /></button>
+            <button className={`fav${on ? " on" : ""}`} style={{ position: "absolute", zIndex: 2 }} onClick={() => { favFiyatKaydet(p.kod, on ? null : fiyat.toplamKurus); toggleFav(p.kod); setToast(on ? "Favorilerden çıkarıldı" : "Favorilere eklendi"); }} aria-pressed={on} aria-label={on ? "Favorilerden çıkar" : "Favorilere ekle"}><Icon name="heart" size={18} /></button>
           </div>
           <div className="gal-nok" aria-hidden="true">{[0, 1, 2, 3].map((i) => <span key={i} className={view === i ? "on" : ""} />)}</div>
           <div className="thumbs">
@@ -167,7 +168,7 @@ export default function ProductView({ p, yorumlar, raflar }: { p: Product; yorum
             <a href="#teslimat"><Icon name="shield" size={20} /><span><b>Sigorta</b>Kapına kadar</span></a>
           </div>
           <div className="actions-mini">
-            <button className={`btn btn-sm ${on ? "btn-gold" : "btn-ghost"}`} onClick={() => { toggleFav(p.kod); setToast(on ? "Favorilerden çıkarıldı" : "Favorilere eklendi"); }} aria-pressed={on}><Icon name="heart" size={17} />{on ? "Favorilerimde" : "Favorilere ekle"}</button>
+            <button className={`btn btn-sm ${on ? "btn-gold" : "btn-ghost"}`} onClick={() => { favFiyatKaydet(p.kod, on ? null : fiyat.toplamKurus); toggleFav(p.kod); setToast(on ? "Favorilerden çıkarıldı" : "Favorilere eklendi"); }} aria-pressed={on}><Icon name="heart" size={17} />{on ? "Favorilerimde" : "Favorilere ekle"}</button>
             <button className="btn btn-ghost btn-sm" onClick={share}><Icon name="share" size={17} />Paylaş</button>
             <button className="btn btn-ghost btn-sm" onClick={copyWa}><Icon name="chat" size={17} />WhatsApp'tan sor</button>
             <button className="btn btn-ghost btn-sm" onClick={() => setCanli(true)}><Icon name="video" size={17} />Canlı görüşme</button>

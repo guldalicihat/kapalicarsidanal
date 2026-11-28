@@ -1,15 +1,16 @@
 "use client";
 // Liste: telefonda yapışkan "Sırala | Filtrele" çubuğu + alttan açılan pencereler + hızlı çipler, 2 sütun.
 // Bilgisayarda solda yapışkan süzgeç, üstte çipler + Sırala, 4 sütun.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import ProductCard from "./ProductCard";
 import Icon from "./Icon";
 import Portal from "./Portal";
 import { defaultVariant, type Product } from "@/lib/catalog";
 import { fiyatKurus } from "@/lib/vitrin";
 
-type Sort = "onerilen" | "artan" | "azalan" | "yeni" | "gram" | "begeni";
-const SORTS: Record<Sort, string> = { onerilen: "Önerilen", artan: "En düşük fiyat", azalan: "En yüksek fiyat", yeni: "En yeniler", begeni: "En çok beğenilen", gram: "Gram: hafiften ağıra" };
+type Sort = "onerilen" | "bitiyor" | "artan" | "azalan" | "yeni" | "gram" | "begeni";
+const SAYFA = 12;
+const SORTS: Record<Sort, string> = { onerilen: "Önerilen", bitiyor: "Fırsatı bitmek üzere", artan: "En düşük fiyat", azalan: "En yüksek fiyat", yeni: "En yeniler", begeni: "En çok beğenilen", gram: "Gram: hafiften ağıra" };
 const ARALIK = [
   { ad: "15.000 TL altı", alt: 0, ust: 1_500_000 },
   { ad: "15.000 – 30.000 TL", alt: 1_500_000, ust: 3_000_000 },
@@ -47,6 +48,7 @@ export default function Listing({ products, title, initialFirsat = false, initia
       (aralik === null || (fiyatKurus(p) >= ARALIK[aralik].alt && fiyatKurus(p) < ARALIK[aralik].ust)) &&
       (olcu === null || p.varyantlar.some((v) => v.olcu === olcu && v.stok !== "yok")) &&
       (!stokta || p.varyantlar.some((v) => v.stok === "kendi")));
+    if (sort === "bitiyor") l = [...l].sort((a, b) => Number(!!b.firsat) - Number(!!a.firsat) || (a.firsat?.bitis ?? "9").localeCompare(b.firsat?.bitis ?? "9"));
     if (sort === "artan") l = [...l].sort((a, b) => fiyatKurus(a) - fiyatKurus(b));
     if (sort === "azalan") l = [...l].sort((a, b) => fiyatKurus(b) - fiyatKurus(a));
     if (sort === "yeni") l = [...l].sort((a, b) => Number(!!b.yeni) - Number(!!a.yeni));
@@ -54,6 +56,16 @@ export default function Listing({ products, title, initialFirsat = false, initia
     if (sort === "gram") l = [...l].sort((a, b) => defaultVariant(a).netMg - defaultVariant(b).netMg);
     return l;
   }, [products, ayar, renk, firsat, olcu, stokta, sort, aralik]);
+
+  // Kaydırdıkça yüklenir: önce 12 ürün, liste sonuna gelince 12 daha.
+  const [adet, setAdet] = useState(SAYFA);
+  const son = useRef<HTMLDivElement>(null);
+  useEffect(() => setAdet(SAYFA), [list]);
+  useEffect(() => {
+    const e = son.current; if (!e || adet >= list.length) return;
+    const io = new IntersectionObserver((g) => { if (g[0].isIntersecting) setAdet((x) => x + SAYFA); }, { rootMargin: "600px 0px" });
+    io.observe(e); return () => io.disconnect();
+  }, [adet, list.length]);
 
   const aktif: [string, () => void][] = [];
   if (ayar !== null) aktif.push([`${ayar} ayar`, () => setAyar(null)]);
@@ -97,7 +109,7 @@ export default function Listing({ products, title, initialFirsat = false, initia
           <label className="ls-sirala-pc">
             Sırala
             <select className="select" value={sort} onChange={(e) => setSort(e.target.value as Sort)} id="siralama">
-              {Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              {Object.entries(SORTS).filter(([k]) => k !== "bitiyor" || products.some((p) => p.firsat)).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
           </label>
         </div>
@@ -121,7 +133,7 @@ export default function Listing({ products, title, initialFirsat = false, initia
           </div>
         )}
         {list.length ? (
-          <div className="grid liste-grid">{list.map((p) => <ProductCard key={p.kod} p={p} />)}</div>
+          <><div className="grid liste-grid">{list.slice(0, adet).map((p) => <ProductCard key={p.kod} p={p} />)}</div>{adet < list.length && <div ref={son} className="ls-yukle" role="status">Takılar yükleniyor…</div>}</>
         ) : (
           <div className="empty">
             <img src="/cevat/isinin-ehli.jpg" alt="" />
@@ -138,7 +150,7 @@ export default function Listing({ products, title, initialFirsat = false, initia
               <div className="ap-bas"><b>{pencere === "sirala" ? "Sıralama" : "Filtrele"}</b><button className="icon-btn" onClick={() => setPencere("")} aria-label="Kapat"><Icon name="x" /></button></div>
               {pencere === "sirala" ? (
                 <div className="ap-sirala">
-                  {(Object.entries(SORTS) as [Sort, string][]).map(([k, v]) => (
+                  {(Object.entries(SORTS) as [Sort, string][]).filter(([k]) => k !== "bitiyor" || products.some((p) => p.firsat)).map(([k, v]) => (
                     <button key={k} className={sort === k ? "on" : ""} aria-pressed={sort === k} onClick={() => { setSort(k); setPencere(""); }}>{v}{sort === k && <Icon name="check" size={18} />}</button>
                   ))}
                 </div>

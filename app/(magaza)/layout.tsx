@@ -2,6 +2,7 @@ import { BottomBar, PreviewStrip, TopBar } from "@/components/Chrome";
 import { CatalogProvider } from "@/components/CatalogProvider";
 import { getCatalog } from "@/lib/db";
 import Feedback from "@/components/Feedback";
+import GezintiDurtme from "@/components/GezintiDurtme";
 import { Altbilgi } from "@/components/Guvence";
 
 export default async function MagazaLayout({ children }: { children: React.ReactNode }) {
@@ -14,6 +15,7 @@ export default async function MagazaLayout({ children }: { children: React.React
       <div className="cini-serit" aria-hidden="true" />
       <Altbilgi />
       <Feedback />
+      <GezintiDurtme />
       <BottomBar />
     </CatalogProvider>
   );

@@ -7,6 +7,7 @@ import Icon from "./Icon";
 import { useStore } from "@/lib/useStore";
 import { variantPrice, firsatPrice } from "@/lib/catalog";
 import { useProducts } from "./CatalogProvider";
+import Raf from "./Raf";
 import { tl } from "@/lib/pricing";
 
 export default function Cart() {
@@ -55,7 +56,11 @@ export default function Cart() {
     </div>
   );
 
+  const sepettekiler = satirlar.map((l) => l.p.kod);
+  const yakisir = urunler.filter((p) => !sepettekiler.includes(p.kod) && satirlar.some((l) => l.p.renk === p.renk))
+    .sort((a, b) => Number(satirlar.some((l) => l.p.kategori === a.kategori)) - Number(satirlar.some((l) => l.p.kategori === b.kategori)));
   return (
+    <>
     <div className="two">
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         <div className="panel">
@@ -96,5 +101,7 @@ export default function Cart() {
         <p className="note" style={{ margin: 0 }}>Sorun mu var? <Link href="/guvencelerimiz#iletisim">Bize ulaş</Link> · Tutarlar örnektir.</p>
       </div>
     </div>
+    <Raf id="yakisir-sepet" baslik="Sepetindekine yakışır" alt="Aynı renkte, başka kategoriden takılar" urunler={yakisir} />
+    </>
   );
 }

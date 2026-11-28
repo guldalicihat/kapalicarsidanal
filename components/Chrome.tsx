@@ -36,6 +36,7 @@ export function TopBar() {
           <span className="sub">Altın · Pırlanta</span>
         </Link>
         <nav className="desk-nav" aria-label="Kategoriler">
+          <Link href="/firsatlar" className="nav-firsat">Fırsatlar</Link>
           <Link href="/kategori/yuzuk">Yüzükçüler</Link>
           <Link href="/kategori/bileklik">Bileklikçiler</Link>
           <Link href="/kategori/kolye">Kolyeciler</Link>
