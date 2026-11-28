@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import ProductView from "@/components/ProductView";
-import ProductCard from "@/components/ProductCard";
+import Raf from "@/components/Raf";
 import Icon from "@/components/Icon";
 import { PRODUCTS as ORNEK, category } from "@/lib/catalog";
 import Reviews from "@/components/Reviews";
@@ -18,8 +18,11 @@ export default async function Urun({ params }: { params: Promise<{ kod: string }
   if (!p) notFound();
   const c = category(p.kategori)!;
   const yorumlar = await getYorumlar(p.kod);
-  const benzer = PRODUCTS.filter((x) => x.kategori === p.kategori && x.kod !== p.kod).slice(0, 4);
-  const tamamlayici = PRODUCTS.filter((x) => x.kategori !== p.kategori && x.renk === p.renk).slice(0, 4);
+  const ayni = PRODUCTS.filter((x) => x.kategori === p.kategori && x.kod !== p.kod);
+  // Benzer: aynı kategoride aynı ayar ya da aynı renk; diğerleri: kategorinin kalanı. Aynı ürün iki rafta görünmez.
+  const benzer = ayni.filter((x) => x.ayar === p.ayar || x.renk === p.renk);
+  const digerleri = ayni.filter((x) => !benzer.includes(x));
+  const yakisir = PRODUCTS.filter((x) => x.kategori !== p.kategori && x.renk === p.renk);
   return (
     <div className="shell">
       <nav className="crumbs" aria-label="Sayfa yolu">
@@ -29,19 +32,12 @@ export default async function Urun({ params }: { params: Promise<{ kod: string }
       </nav>
       <ProductView
         p={p}
-        similar={
-          <>
-            <Reviews kod={p.kod} ad={p.ad} yorumlar={yorumlar} />
-            {benzer.length > 0 && (
-              <section className="section"><div className="section-head"><h2>Benzer modeller</h2></div>
-                <div className="grid">{benzer.map((x) => <ProductCard key={x.kod} p={x} />)}</div></section>
-            )}
-            {tamamlayici.length > 0 && (
-              <section className="section"><div className="section-head"><h2>Yanına yakışır</h2></div>
-                <div className="grid">{tamamlayici.map((x) => <ProductCard key={x.kod} p={x} />)}</div></section>
-            )}
-          </>
-        }
+        yorumlar={<Reviews kod={p.kod} ad={p.ad} yorumlar={yorumlar} />}
+        raflar={<>
+          <Raf id="benzer" baslik="Benzer ürünler" alt={`${p.ayar} ayar ve ${p.renk.toLowerCase()} seçenekler`} urunler={benzer} tumuHref={`/kategori/${c.slug}`} />
+          <Raf id="diger" baslik={`Bu kategorideki diğerleri`} alt={c.cogul} tema="sade" urunler={digerleri} tumuHref={`/kategori/${c.slug}`} />
+          <Raf id="yakisir" baslik="Yanına yakışır" alt="Aynı renkte başka takılar" tema="usta" urunler={yakisir} />
+        </>}
       />
     </div>
   );

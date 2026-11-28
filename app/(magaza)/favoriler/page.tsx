@@ -11,7 +11,7 @@ export default function Favoriler() {
   return (
     <div className="shell">
       <h1 className="page-title">Favorilerim</h1>
-      {list.length ? <div className="grid">{list.map((p) => <ProductCard key={p.kod} p={p} />)}</div> : (
+      {list.length ? <div className="grid liste-grid">{list.map((p) => <ProductCard key={p.kod} p={p} />)}</div> : (
         <div className="empty panel">
           <img src="/cevat/urunu-anlatir.jpg" alt="" />
           <p>Henüz favorin yok. Beğendiğin takının kalbine dokun, burada toplansın; fiyatı düşünce haber verelim.</p>

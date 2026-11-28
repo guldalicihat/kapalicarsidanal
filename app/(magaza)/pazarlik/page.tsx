@@ -39,7 +39,7 @@ export default async function PazarlikSayfasi({ searchParams }: { searchParams: 
       </section>
       <section className="section">
         <div className="section-head"><h2>Pazarlığa açık takılar</h2></div>
-        <div className="grid">{adaylar.map((x) => <ProductCard key={x.kod} p={x} />)}</div>
+        <div className="grid liste-grid">{adaylar.map((x) => <ProductCard key={x.kod} p={x} />)}</div>
       </section>
     </div>
   );

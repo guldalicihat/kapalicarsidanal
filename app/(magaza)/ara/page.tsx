@@ -4,11 +4,14 @@ import { getCatalog } from "@/lib/db";
 
 const norm = (s: string) => s.toLocaleLowerCase("tr-TR");
 
-export default async function Ara({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+export default async function Ara({ searchParams }: { searchParams: Promise<{ q?: string; firsat?: string; sirala?: string }> }) {
   const { products: PRODUCTS } = await getCatalog();
-  const q = norm((await searchParams).q ?? "").trim();
+  const sp = await searchParams;
+  const q = norm(sp.q ?? "").trim();
   const found = q
     ? PRODUCTS.filter((p) => norm(`${p.ad} ${p.kod} ${p.renk} ${CATEGORIES.find((c) => c.slug === p.kategori)?.ad}`).includes(q))
     : PRODUCTS;
-  return <div className="shell"><Listing key={q} products={found} title={q ? `“${q}” için sonuçlar` : "Tüm takılar"} /></div>;
+  const firsat = sp.firsat === "1";
+  const baslik = q ? `“${q}” için sonuçlar` : firsat ? "Süreli fırsatlar" : "Tüm takılar";
+  return <div className="shell"><Listing key={`${q}-${sp.firsat}-${sp.sirala}`} products={found} title={baslik} initialFirsat={firsat} initialSort={sp.sirala} /></div>;
 }

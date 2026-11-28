@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
 import Icon from "./Icon";
 import { useStore } from "@/lib/useStore";
 import { ORNEK_HAS_ALTIN_KURUS, tl } from "@/lib/pricing";
@@ -20,8 +21,15 @@ export function PreviewStrip() {
 
 export function TopBar() {
   const { cartCount, fav } = useStore();
+  const ust = useRef<HTMLElement>(null);
+  useEffect(() => {
+    // Yapışkan çubuklar başlığın hemen altına otursun diye başlık yüksekliğini CSS'e yazar.
+    const e = ust.current; if (!e) return;
+    const yaz = () => document.documentElement.style.setProperty("--ust", `${e.offsetHeight}px`);
+    yaz(); const ro = new ResizeObserver(yaz); ro.observe(e); return () => ro.disconnect();
+  }, []);
   return (
-    <header className="topbar">
+    <header className="topbar" ref={ust}>
       <div className="shell">
         <Link href="/" className="logo" aria-label="Kapalıçarşıdan Al ana sayfa">
           <span className="mark">Kapalıçarşıdan Al</span>
@@ -37,7 +45,7 @@ export function TopBar() {
         <span className="spacer" />
         <form className="search" action="/ara" role="search">
           <Icon name="search" size={18} />
-          <input name="q" placeholder="Hangi takıyı arıyorsun?" aria-label="Takı ara" />
+          <input name="q" placeholder="Yüzük, kolye, 22 ayar bilezik ara…" aria-label="Takı ara" />
         </form>
         <Link href="/favoriler" className="icon-btn" aria-label="Favoriler">
           <Icon name="heart" />{fav.length > 0 && <span className="badge">{fav.length}</span>}

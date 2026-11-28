@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import JewelryArt from "./JewelryArt";
 import Icon from "./Icon";
 import DealTimer from "./DealTimer";
@@ -9,6 +9,8 @@ import Stars from "./Stars";
 import Yaziyor from "./Yaziyor";
 import { UrunGuvenceleri } from "./Guvence";
 import UstaDurtme from "./UstaDurtme";
+import Portal from "./Portal";
+import { gezildiKaydet } from "./GezdiklerinRaf";
 import { useStore } from "@/lib/useStore";
 import { STOK_METNI, defaultVariant, firsatPrice, variantPrice, type Product } from "@/lib/catalog";
 import { gram, tl } from "@/lib/pricing";
@@ -26,7 +28,9 @@ function lastUpdate(): string {
   return d.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
 }
 
-export default function ProductView({ p, similar }: { p: Product; similar: React.ReactNode }) {
+const SEKMELER = [["ozellikler", "Özellikler"], ["aciklama", "Açıklama"], ["teslimat", "Teslimat ve güvence"], ["yorumlar", "Yorumlar"]] as const;
+
+export default function ProductView({ p, yorumlar, raflar }: { p: Product; yorumlar: React.ReactNode; raflar: React.ReactNode }) {
   const router = useRouter();
   const { fav, toggleFav, addToCart } = useStore();
   const [v, setV] = useState(defaultVariant(p));
@@ -34,11 +38,19 @@ export default function ProductView({ p, similar }: { p: Product; similar: React
   const [zoom, setZoom] = useState(false);
   const [rehber, setRehber] = useState(false);
   const [canli, setCanli] = useState(false);
-  const [hizmet, setHizmet] = useState(false);
   const [ilce, setIlce] = useState("");
   const [toast, setToast] = useState("");
   const [saat, setSaat] = useState("");
   useEffect(() => setSaat(p.fiyatZamani ? new Date(p.fiyatZamani).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : lastUpdate()), [p.fiyatZamani]);
+  const kay = useRef<HTMLDivElement>(null);
+  const [sekme, setSekme] = useState<string>("ozellikler");
+  useEffect(() => { gezildiKaydet(p.kod); }, [p.kod]);
+  useEffect(() => {
+    const io = new IntersectionObserver((es) => { const g = es.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0]; if (g) setSekme(g.target.id); }, { rootMargin: "-130px 0px -55% 0px" });
+    SEKMELER.forEach(([id]) => { const e = document.getElementById(id); if (e) io.observe(e); });
+    return () => io.disconnect();
+  }, []);
+  const git = (i: number) => { const e = kay.current; if (e) e.scrollTo({ left: i * e.clientWidth, behavior: "smooth" }); setView(i); setZoom(false); };
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(""), 2600); return () => clearTimeout(t); }, [toast]);
 
   const normal = variantPrice(p, v);
@@ -77,27 +89,35 @@ export default function ProductView({ p, similar }: { p: Product; similar: React
     <div className="pd-page">
       <div className="pd">
         <div className="gallery">
-          <div className={`main${zoom ? " zoom" : ""}`}>
-            {view === 1 ? (
-              <img src="/cevat/urunu-anlatir.jpg" alt="Cevat Usta ürünü anlatıyor" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-            ) : view === 2 ? (
-              p.milyem === 585
-                ? <figure className="damga-foto"><img src="/carsi/damga-585.jpg" alt="Altın yüzüğün iç yüzündeki 585 ayar damgası" /><figcaption>585 ayar damgası (örnek görsel)</figcaption></figure>
-                : <div style={{ textAlign: "center" }}><div className="stamp" style={{ fontFamily: "var(--serif)", fontSize: 64, color: "var(--gold-2)", fontWeight: 700 }}>{p.milyem}</div><p className="note">Ayar damgası</p></div>
-            ) : (
-              <button onClick={() => setZoom(!zoom)} aria-label={zoom ? "Yakınlaştırmayı kapat" : "Yakınlaştır"} style={{ border: 0, background: "none", width: "100%", display: "grid", placeItems: "center" }}>
-                <JewelryArt art={p.art} tone={p.renk} id={`m${p.kod}`} size={view === 3 ? "120%" : "78%"} />
-              </button>
-            )}
-            {firsat && <span className="tag tag-sale">Süreli fırsat</span>}
-            <button className={`fav${on ? " on" : ""}`} onClick={() => { toggleFav(p.kod); setToast(on ? "Favorilerden çıkarıldı" : "Favorilere eklendi"); }} aria-pressed={on} aria-label={on ? "Favorilerden çıkar" : "Favorilere ekle"}><Icon name="heart" size={18} /></button>
+          <div className="gal-cerceve" style={{ position: "relative" }}>
+            <div className="gal-kay" ref={kay} onScroll={(e) => { const t = e.currentTarget; const i = Math.round(t.scrollLeft / Math.max(1, t.clientWidth)); if (i !== view) { setView(i); setZoom(false); } }}>
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className={`main${zoom && view === i ? " zoom" : ""}`} style={{ flex: "0 0 100%", scrollSnapAlign: "start", borderRadius: 0, border: 0 }}>
+                  {i === 1 ? (
+                    <img src="/cevat/urunu-anlatir.jpg" alt="Cevat Usta ürünü anlatıyor" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                  ) : i === 2 ? (
+                    p.milyem === 585
+                      ? <figure className="damga-foto"><img src="/carsi/damga-585.jpg" alt="Altın yüzüğün iç yüzündeki 585 ayar damgası" /><figcaption>585 ayar damgası (örnek görsel)</figcaption></figure>
+                      : <div style={{ textAlign: "center" }}><div className="stamp" style={{ fontFamily: "var(--serif)", fontSize: 64, color: "var(--gold-2)", fontWeight: 700 }}>{p.milyem}</div><p className="note">Ayar damgası</p></div>
+                  ) : (
+                    <button onClick={() => setZoom(!zoom)} aria-label={zoom ? "Yakınlaştırmayı kapat" : "Yakınlaştır"} style={{ border: 0, background: "none", width: "100%", height: "100%", display: "grid", placeItems: "center" }}>
+                      <JewelryArt art={p.art} tone={p.renk} id={`m${i}${p.kod}`} size={i === 3 ? "120%" : "78%"} />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+            {firsat && <span className="tag tag-sale" style={{ position: "absolute", top: 12, left: 12, zIndex: 2, pointerEvents: "none" }}>Süreli fırsat</span>}
+            <span className="gal-sayi">{view + 1}/4</span>
+            <button className={`fav${on ? " on" : ""}`} style={{ position: "absolute", zIndex: 2 }} onClick={() => { toggleFav(p.kod); setToast(on ? "Favorilerden çıkarıldı" : "Favorilere eklendi"); }} aria-pressed={on} aria-label={on ? "Favorilerden çıkar" : "Favorilere ekle"}><Icon name="heart" size={18} /></button>
           </div>
+          <div className="gal-nok" aria-hidden="true">{[0, 1, 2, 3].map((i) => <span key={i} className={view === i ? "on" : ""} />)}</div>
           <div className="thumbs">
-            {thumbs.map((t, i) => <button key={i} className={view === i ? "on" : ""} onClick={() => { setView(i); setZoom(false); }} aria-label={`Görsel ${i + 1}`}>{t}</button>)}
+            {thumbs.map((t, i) => <button key={i} className={view === i ? "on" : ""} onClick={() => git(i)} aria-label={`Görsel ${i + 1}`}>{t}</button>)}
           </div>
         </div>
 
-        <div className="pd-info">
+        <div className="pd-info pd-panel">
           <span className="eyebrow">{p.ayar} ayar · {p.renk}{p.pirlanta ? " · Pırlanta" : ""}</span>
           <h1>{p.ad}</h1>
           <div className="pd-code">Ürün kodu {p.kod}</div>
@@ -137,38 +157,62 @@ export default function ProductView({ p, similar }: { p: Product; similar: React
           )}
           <div className="stock-line"><span className="pip" style={{ background: STOK_RENK[v.stok] }} />{STOK_METNI[v.stok]}</div>
 
-          <div className="usta" style={{ marginTop: 18 }}>
-            <img className="avatar" src="/cevat/portre.jpg" alt="Cevat Usta" />
-            <div className="bubble">{p.ustaSecimi && <span className="usta-rozet">Cevat Usta'nın seçimi</span>}<Yaziyor metin={p.ustaNotu} /><small>— Cevat Usta</small></div>
+          <div className="pd-satin">
+            <button className="btn btn-primary btn-parla" disabled={yok} onClick={() => { addToCart(p.kod, v.olcu); router.push("/sepet"); }}>Hemen Al</button>
+            {!firsat && <button className="btn btn-outline" disabled={yok} onClick={() => router.push(`/pazarlik?urun=${p.kod}&olcu=${encodeURIComponent(v.olcu)}`)}><span className="el"><Icon name="hand" size={18} /></span>Pazarlık Et</button>}
           </div>
-
-          <UrunGuvenceleri ayar={p.ayar} milyem={p.milyem} gramMetni={gram(v.netMg)} pirlantaSertifika={p.pirlanta?.sertifika ?? undefined} />
-
-          <div className="svc">
-            <a href="#hizmet" onClick={() => setHizmet(true)}><Icon name="card" size={20} /><span><b>Taksit</b>Kartına göre</span></a>
-            <a href="#hizmet" onClick={() => setHizmet(true)}><Icon name="truck" size={20} /><span><b>Kargo</b>Takip numaralı</span></a>
-            <a href="#hizmet" onClick={() => setHizmet(true)}><Icon name="shield" size={20} /><span><b>Sigorta</b>Kapına kadar</span></a>
+          <div className="svc" style={{ marginTop: 14 }}>
+            <a href="#teslimat"><Icon name="card" size={20} /><span><b>Taksit</b>Kartına göre</span></a>
+            <a href="#teslimat"><Icon name="truck" size={20} /><span><b>Kargo</b>Takip numaralı</span></a>
+            <a href="#teslimat"><Icon name="shield" size={20} /><span><b>Sigorta</b>Kapına kadar</span></a>
           </div>
+          <div className="actions-mini">
+            <button className={`btn btn-sm ${on ? "btn-gold" : "btn-ghost"}`} onClick={() => { toggleFav(p.kod); setToast(on ? "Favorilerden çıkarıldı" : "Favorilere eklendi"); }} aria-pressed={on}><Icon name="heart" size={17} />{on ? "Favorilerimde" : "Favorilere ekle"}</button>
+            <button className="btn btn-ghost btn-sm" onClick={share}><Icon name="share" size={17} />Paylaş</button>
+            <button className="btn btn-ghost btn-sm" onClick={copyWa}><Icon name="chat" size={17} />WhatsApp'tan sor</button>
+            <button className="btn btn-ghost btn-sm" onClick={() => setCanli(true)}><Icon name="video" size={17} />Canlı görüşme</button>
+            <Link className="btn btn-ghost btn-sm" href={`/sepet?hediye=${p.kod}`}><Icon name="gift" size={17} />Hediye olarak gönder</Link>
+          </div>
+          <div className="lira-hint" style={{ marginTop: 12 }}><span className="coin">₺</span><span>Bu alışverişten <b>{tl(kazanilacak)}</b> Altın Lira kazanırsın; bir sonraki alışverişinde kullanırsın.</span></div>
+        </div>
+      </div>
 
-          <div style={{ marginTop: 18 }}>
-            <details className="acc">
-              <summary><Icon name="info" /><span className="grow">Ürün bilgileri</span><span className="chev"><Icon name="down" size={18} /></span></summary>
-              <div className="content">
-                <p style={{ marginTop: 0 }}>{p.aciklama}</p>
-                {p.pirlanta && (
-                  <table className="breakdown"><tbody>
-                    <tr><td>Pırlanta türü</td><td>{p.pirlanta.tur}</td></tr>
-                    <tr><td>Karat</td><td>{p.pirlanta.karat}</td></tr>
-                    <tr><td>Renk / berraklık</td><td>{p.pirlanta.renk} / {p.pirlanta.berraklik}</td></tr>
-                    <tr><td>Kesim</td><td>{p.pirlanta.kesim}</td></tr>
-                    <tr><td>Sertifika</td><td>{p.pirlanta.sertifika ?? "Yok"}</td></tr>
-                  </tbody></table>
-                )}
-              </div>
-            </details>
-            <details className="acc" id="hizmet" open={hizmet} onToggle={(e) => setHizmet((e.target as HTMLDetailsElement).open)}>
-              <summary><Icon name="truck" /><span className="grow">Taksit, kargo ve sigorta</span><span className="chev"><Icon name="down" size={18} /></span></summary>
-              <div className="content svc-detail">
+      <nav className="pd-sekmeler" aria-label="Ürün bölümleri">
+        {SEKMELER.map(([id, ad]) => <a key={id} href={`#${id}`} className={sekme === id ? "on" : ""} onClick={() => setSekme(id)}>{ad}</a>)}
+      </nav>
+
+      <section className="pd-bolum" id="ozellikler" aria-labelledby="oz-b">
+        <h2 id="oz-b">Özellikler</h2>
+        <table className="oz-tablo"><tbody>
+          <tr><td>Ürün kodu</td><td>{p.kod}</td></tr>
+          <tr><td>Ayar</td><td>{p.ayar} ayar · {p.milyem} milyem</td></tr>
+          <tr><td>Renk</td><td>{p.renk}</td></tr>
+          <tr><td>Ağırlık</td><td className="num">{gram(v.netMg)}{p.olcuTuru ? ` (ölçü ${v.olcu})` : ""}</td></tr>
+          {p.olcuTuru && <tr><td>{p.olcuTuru}</td><td>{p.varyantlar.map((x) => x.olcu).join(", ")}</td></tr>}
+          <tr><td>Stok</td><td>{STOK_METNI[v.stok]}</td></tr>
+          {p.pirlanta && <>
+            <tr><td>Pırlanta türü</td><td>{p.pirlanta.tur}</td></tr>
+            <tr><td>Karat</td><td>{p.pirlanta.karat}</td></tr>
+            <tr><td>Renk / berraklık</td><td>{p.pirlanta.renk} / {p.pirlanta.berraklik}</td></tr>
+            <tr><td>Kesim</td><td>{p.pirlanta.kesim}</td></tr>
+            <tr><td>Sertifika</td><td>{p.pirlanta.sertifika ?? "Yok"}</td></tr>
+          </>}
+        </tbody></table>
+      </section>
+
+      <section className="pd-bolum" id="aciklama" aria-labelledby="ac-b">
+        <h2 id="ac-b">Açıklama</h2>
+        <p style={{ marginTop: 0, color: "var(--ink-2)" }}>{p.aciklama}</p>
+        <div className="usta" style={{ marginTop: 14 }}>
+          <img className="avatar" src="/cevat/portre.jpg" alt="Cevat Usta" />
+          <div className="bubble">{p.ustaSecimi && <span className="usta-rozet">Cevat Usta'nın seçimi</span>}<Yaziyor metin={p.ustaNotu} /><small>— Cevat Usta</small></div>
+        </div>
+      </section>
+
+      <section className="pd-bolum svc-detail" id="teslimat" aria-labelledby="te-b">
+        <h2 id="te-b">Teslimat ve güvence</h2>
+        <UrunGuvenceleri ayar={p.ayar} milyem={p.milyem} gramMetni={gram(v.netMg)} pirlantaSertifika={p.pirlanta?.sertifika ?? undefined} />
+
                 <h4><Icon name="card" size={17} />Taksit</h4>
                 <p>Kredi kartına taksit seçenekleri, ödeme adımında kartına ve bankana göre gösterilir. Gram altın ve sikke (çeyrek, yarım, tam) alımlarında mevzuat gereği taksit yapılamaz; takılarda taksit, yasal sınırlar içinde bankanın sunduğu kadar yapılır.</p>
                 <h4><Icon name="truck" size={17} />Kargo ve kurye</h4>
@@ -184,22 +228,11 @@ export default function ProductView({ p, similar }: { p: Product; similar: React
                 <h4><Icon name="check" size={17} />İade ve bakım</h4>
                 <p>İade ve cayma koşulları ön bilgilendirme formunda yer alır. Altın takıyı yumuşak bir bezle silin; parfüm ve klordan uzak tutun.</p>
                 <p className="note" style={{ marginBottom: 0 }}>Önizleme: taksit sayısı, kargo ücreti ve sigorta şartları banka ve kargo anlaşmalarıyla kesinleşecek.</p>
-              </div>
-            </details>
-          </div>
+      </section>
 
-          <div className="actions-mini">
-            <button className={`btn btn-sm ${on ? "btn-gold" : "btn-ghost"}`} onClick={() => { toggleFav(p.kod); setToast(on ? "Favorilerden çıkarıldı" : "Favorilere eklendi"); }} aria-pressed={on}><Icon name="heart" size={17} />{on ? "Favorilerimde" : "Favorilere ekle"}</button>
-            <button className="btn btn-ghost btn-sm" onClick={share}><Icon name="share" size={17} />Paylaş</button>
-            <button className="btn btn-ghost btn-sm" onClick={copyWa}><Icon name="chat" size={17} />WhatsApp'tan sor</button>
-            <button className="btn btn-ghost btn-sm" onClick={() => setCanli(true)}><Icon name="video" size={17} />Canlı görüşme</button>
-            <Link className="btn btn-ghost btn-sm" href={`/sepet?hediye=${p.kod}`}><Icon name="gift" size={17} />Hediye olarak gönder</Link>
-          </div>
-          <div className="lira-hint" style={{ marginTop: 12 }}><span className="coin">₺</span><span>Bu alışverişten <b>{tl(kazanilacak)}</b> Altın Lira kazanırsın; bir sonraki alışverişinde kullanırsın.</span></div>
-        </div>
-      </div>
+      <div id="yorumlar" className="pd-yorum">{yorumlar}</div>
 
-      {similar}
+      {raflar}
 
       <div className="sticky-buy">
         <UstaDurtme key={`${p.kod}-${v.olcu}`} mesajlar={[
@@ -221,7 +254,7 @@ export default function ProductView({ p, similar }: { p: Product; similar: React
       </div>
 
       {rehber && (
-        <div className="modal-bg" onClick={() => setRehber(false)}>
+        <Portal><div className="modal-bg" onClick={() => setRehber(false)}>
           <div className="modal" role="dialog" aria-modal="true" aria-labelledby="rehber-baslik" onClick={(e) => e.stopPropagation()}>
             <div className="row-between"><h2 id="rehber-baslik">Yüzük ölçünü bul</h2><button className="icon-btn" onClick={() => setRehber(false)} aria-label="Kapat"><Icon name="x" /></button></div>
             <ol style={{ paddingLeft: 18, color: "var(--ink-2)", fontSize: 14 }}>
@@ -233,11 +266,11 @@ export default function ProductView({ p, similar }: { p: Product; similar: React
               <tbody>{OLCU_TABLO.map((r) => <tr key={r.n}><td>{r.n}</td><td>{r.cevre} mm</td><td>{r.cap} mm</td></tr>)}</tbody></table>
             <p className="note">Örnek tablo; kesin tablo toptancı ölçü standardıyla doğrulanacak.</p>
           </div>
-        </div>
+        </div></Portal>
       )}
 
       {canli && (
-        <div className="modal-bg" onClick={() => setCanli(false)}>
+        <Portal><div className="modal-bg" onClick={() => setCanli(false)}>
           <form className="modal" role="dialog" aria-modal="true" aria-labelledby="canli-baslik" onClick={(e) => e.stopPropagation()}
             onSubmit={(e) => { e.preventDefault(); setCanli(false); setToast("Talebin alındı (önizleme) · Berat seni arayacak"); }}>
             <div className="row-between"><h2 id="canli-baslik">Canlı görüşme</h2><button type="button" className="icon-btn" onClick={() => setCanli(false)} aria-label="Kapat"><Icon name="x" /></button></div>
@@ -250,7 +283,7 @@ export default function ProductView({ p, similar }: { p: Product; similar: React
             <input id="canli-tel" className="select" style={{ width: "100%", margin: "4px 0 16px" }} inputMode="tel" placeholder="05xx xxx xx xx" />
             <button className="btn btn-primary btn-block" type="submit">Randevu iste</button>
           </form>
-        </div>
+        </div></Portal>
       )}
 
       {toast && <div className="toast" role="status">{toast}</div>}

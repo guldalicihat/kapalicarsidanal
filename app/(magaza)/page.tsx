@@ -1,10 +1,7 @@
 import Link from "next/link";
-import ProductCard from "@/components/ProductCard";
 import Icon from "@/components/Icon";
-import DealTimer from "@/components/DealTimer";
 import { getCatalog } from "@/lib/db";
 import { GuvenSeridi } from "@/components/Guvence";
-import UstaSeckisi from "@/components/UstaSeckisi";
 import Yaziyor from "@/components/Yaziyor";
 
 const MANIFESTO = [
@@ -14,27 +11,43 @@ const MANIFESTO = [
   { b: "Çarşının çeşidi tek ekranda", s: "Çarşıyı tek tek gezmeden, toptancı kataloglarının tamamından seç." },
 ];
 
+import Raf from "@/components/Raf";
+import GezdiklerinRaf from "@/components/GezdiklerinRaf";
+import KategoriSerit from "@/components/KategoriSerit";
+import Afis from "@/components/Afis";
+import { butceCipleri, kategoriCipleri } from "@/lib/vitrin";
+import type { Product } from "@/lib/catalog";
+
+const ilkCumle = (t: string) => (t.match(/^.*?[.!?](\s|$)/)?.[0] ?? t).trim();
+
 export default async function Home() {
-  const { categories: CATEGORIES, products: PRODUCTS } = await getCatalog();
+  const { products: PRODUCTS } = await getCatalog();
   const firsatlar = PRODUCTS.filter((p) => p.firsat);
   const secki = PRODUCTS.filter((p) => p.ustaSecimi);
   const yeniler = PRODUCTS.filter((p) => p.yeni);
   const begenilen = PRODUCTS.filter((p) => (p.begeni ?? 0) > 0 || (p.yorumSayisi ?? 0) > 0)
-    .sort((a, b) => (b.begeni ?? 0) - (a.begeni ?? 0) || (b.puan ?? 0) - (a.puan ?? 0)).slice(0, 8);
+    .sort((a, b) => (b.begeni ?? 0) - (a.begeni ?? 0) || (b.puan ?? 0) - (a.puan ?? 0));
   const enYakin = firsatlar.map((p) => p.firsat?.bitis).filter(Boolean).sort()[0];
+  // Ara afişler: her biri farklı ürün; uygun ürün yoksa afiş çizilmez.
+  const kullanilan = new Set<string>();
+  const sec = (l: Product[]) => { const x = l.find((p) => !kullanilan.has(p.kod)); if (x) kullanilan.add(x.kod); return x; };
+  const haftaninFirsati = sec([...firsatlar].sort((a, b) => (a.firsat?.bitis ?? "9").localeCompare(b.firsat?.bitis ?? "9")));
+  const ustaninSecimi = sec(secki);
+  const yeniGelen = sec(yeniler);
   return (
-    <div className="shell">
-      <section className="hero hero-promise">
+    <div className="shell vitrin">
+      <KategoriSerit urunler={PRODUCTS} />
+
+      <section className="hero hero-promise hero-kompakt">
         <img src="/cevat/hos-geldin.jpg" alt="Cevat Usta, Kapalıçarşı'daki tezgâhında müşterisini karşılıyor" />
         <div className="copy">
           <span className="eyebrow" style={{ color: "#d9b96c" }}>Kapalıçarşıdan Al</span>
           <h1>Çarşıdan aracısız.</h1>
-          <p className="lead-copy">Kapalıçarşı'nın atölyelerinden ve toptancılarından, ilk elden kapına. Aracı payı fiyata binmez.</p>
+          <p className="lead-copy">Kapalıçarşı'nın atölyelerinden ve toptancılarından, ilk elden kapına.</p>
           <div className="cta">
-            {firsatlar.length > 0 && <a href="#firsat" className="btn btn-gold">Süreli fırsatlar <Icon name="clock" size={18} /></a>}
-            <Link href="/kategori/yuzuk" className="btn btn-outline">Takıları keşfet</Link>
+            {firsatlar.length > 0 && <a href="#raf-firsat" className="btn btn-gold">Süreli fırsatlar <Icon name="clock" size={18} /></a>}
+            <Link href="/ara" className="btn btn-outline">Tüm takılar</Link>
           </div>
-          <p className="tagline">“Ürünü anlatırım, pazarlığı sana bırakırım.” — Cevat Usta</p>
         </div>
       </section>
 
@@ -45,39 +58,19 @@ export default async function Home() {
         <div><Icon name="truck" /><span><b>Sigortalı teslimat</b>Takip numarasıyla</span></div>
       </div>
 
+      <Raf id="firsat" baslik="Süreli fırsatlar" alt="Patronun eli açıkken yakala!" tema="firsat" yuz="/cevat/pazarlik.jpg" urunler={firsatlar} sayac={enYakin} tumuHref="/ara?firsat=1" />
+      <GezdiklerinRaf />
+      <Afis p={haftaninFirsati} etiket="Haftanın fırsatı" metin="Sayaç bitince eski fiyatına döner." tema="firsat" />
+      <Raf id="yeni" baslik="Yeni eklenenler" alt="Atölyelerden yeni çıkanlar" urunler={yeniler} tumuHref="/ara?sirala=yeni" />
+      <Raf id="butce" baslik="Bütçene göre" alt="Fiyat aralığını seç, takılar değişsin" cipler={butceCipleri(PRODUCTS)} />
+      <Afis p={ustaninSecimi} etiket="Cevat Usta'nın seçimi" metin={ustaninSecimi ? `“${ilkCumle(ustaninSecimi.ustaNotu)}”` : undefined} tema="usta" />
+      <Raf id="kategori" baslik="Çarşının sokaklarından" alt="Kategoriye göre gez" cipler={kategoriCipleri(PRODUCTS)} />
+
       <GuvenSeridi />
 
-      {firsatlar.length > 0 && (
-        <section className="section deals" id="firsat" aria-labelledby="fir">
-          <div className="deals-head">
-            <div className="deals-intro">
-              <img src="/cevat/pazarlik.jpg" alt="Cevat Usta" className="deals-face" />
-              <div>
-                <span className="eyebrow" style={{ color: "#f1dca7" }}>Süreli fırsatlar · {firsatlar.length} takı</span>
-                <h2 id="fir">Patronun eli açıkken yakala!</h2>
-                <div className="deals-bubble"><Yaziyor metin="Bu takılar için patronu ikna ettim, fiyatları indirdi. Sayaç bitince eski fiyata döner; gözüne kestirdiğini kaçırma!" /><small>— Cevat Usta</small></div>
-              </div>
-            </div>
-            <div className="deals-timer"><DealTimer label="En yakın bitiş" bitis={enYakin} /></div>
-          </div>
-          <div className="rail">{firsatlar.map((p) => <div className="rail-item" key={p.kod}><ProductCard p={p} /></div>)}</div>
-        </section>
-      )}
-
-      <section className="section" aria-labelledby="kat">
-        <div className="tavan-band">
-          <img src="/carsi/tavan.jpg" alt="" loading="lazy" />
-          <div><span className="eyebrow">Çarşının sokakları</span><h2 id="kat">Hangi sokağa gidelim?</h2></div>
-        </div>
-        <div className="cats">
-          {CATEGORIES.map((c) => (
-            <Link key={c.slug} href={`/kategori/${c.slug}`} className="cat">
-              <span className="disc"><img src={`/kategori/${c.slug}.jpg`} alt="" loading="lazy" /></span>
-              <span className="sokak">{c.sokak}</span>
-            </Link>
-          ))}
-        </div>
-      </section>
+      <Raf id="usta" baslik="Cevat Usta'nın seçtikleri" alt="Çarşıyı tezgâh tezgâh dolaşıp ayırdıklarım" tema="usta" yuz="/cevat/isinin-ehli.jpg" urunler={secki} tumuHref="/ustanin-secimi" />
+      <Afis p={yeniGelen} etiket="Yeni geldi" tema="yeni" />
+      {begenilen.length > 0 && <Raf id="begeni" baslik="En çok beğenilenler" alt="Ziyaretçilerin favorileri" urunler={begenilen} tumuHref="/ara?sirala=begeni" />}
 
       <section className="section manifesto" aria-labelledby="man">
         <div className="man-copy">
@@ -97,20 +90,6 @@ export default async function Home() {
         </ol>
       </section>
 
-      {secki.length > 0 && <UstaSeckisi urunler={secki.slice(0, 6)} toplam={secki.length} />}
-
-      <section className="section" aria-labelledby="beg">
-        <div className="section-head"><h2 id="beg">En çok beğenilenler</h2>{begenilen.length > 0 && <Link href="/kategori/yuzuk">Tümünü gör</Link>}</div>
-        {begenilen.length > 0 ? (
-          <div className="grid">{begenilen.map((p) => <ProductCard key={p.kod} p={p} />)}</div>
-        ) : (
-          <div className="panel empty-likes">
-            <Icon name="heart" size={26} stroke="var(--sale)" />
-            <p><b>Beğendiğin takının kalbine dokun.</b> Ziyaretçilerin en çok favorilediği ve en yüksek puan verdiği takılar burada sıralanır.</p>
-          </div>
-        )}
-      </section>
-
       <section className="section">
         <div className="bargain-band">
           <img src="/cevat/pazarlik.jpg" alt="" />
@@ -121,13 +100,6 @@ export default async function Home() {
           </div>
         </div>
       </section>
-
-      {yeniler.length > 0 && (
-        <section className="section" aria-labelledby="yen">
-          <div className="section-head"><h2 id="yen">Yeni gelenler</h2></div>
-          <div className="grid">{yeniler.map((p) => <ProductCard key={p.kod} p={p} />)}</div>
-        </section>
-      )}
 
       <section className="section">
         <div className="duo">

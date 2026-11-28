@@ -29,7 +29,7 @@ export default function Reviews({ kod, ad, yorumlar }: { kod: string; ad: string
   };
 
   return (
-    <section className="section reviews" id="yorumlar" aria-labelledby="yorum-baslik">
+    <section className="section reviews" aria-labelledby="yorum-baslik">
       <div className="section-head"><h2 id="yorum-baslik">Değerlendirmeler</h2></div>
       <div className="rv-grid">
         <div className="panel rv-summary">

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import "./vitrin.css";
 
 export const metadata: Metadata = {
   title: "Kapalıçarşıdan Al — Tasarım önizlemesi",

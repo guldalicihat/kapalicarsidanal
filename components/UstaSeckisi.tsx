@@ -16,7 +16,7 @@ export default function UstaSeckisi({ urunler, toplam, tumu = true }: { urunler:
           <div className="us-bubble"><Yaziyor metin="Çarşıyı tezgâh tezgâh dolaştım, en beğendiklerimi ayırdım. Her birinin neden güzel olduğunu altına yazdım; gönlün hangisine akarsa." /><small>— Cevat Usta</small></div>
         </div>
       </div>
-      <div className="grid">{urunler.map((p) => <ProductCard key={p.kod} p={p} usta />)}</div>
+      <div className="grid liste-grid">{urunler.map((p) => <ProductCard key={p.kod} p={p} usta />)}</div>
       {tumu && toplam > urunler.length && (
         <div style={{ textAlign: "center", marginTop: 14 }}>
           <Link href="/ustanin-secimi" className="btn btn-outline">Cevat Usta'nın tüm seçtikleri ({toplam}) <Icon name="chevron" size={16} /></Link>
