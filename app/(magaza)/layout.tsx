@@ -3,6 +3,7 @@ import { CatalogProvider } from "@/components/CatalogProvider";
 import { getCatalog } from "@/lib/db";
 import Feedback from "@/components/Feedback";
 import GezintiDurtme from "@/components/GezintiDurtme";
+import GeriDonusYenile from "@/components/GeriDonusYenile";
 import { Altbilgi } from "@/components/Guvence";
 
 export default async function MagazaLayout({ children }: { children: React.ReactNode }) {
@@ -16,6 +17,7 @@ export default async function MagazaLayout({ children }: { children: React.React
       <Altbilgi />
       <Feedback />
       <GezintiDurtme />
+      <GeriDonusYenile />
       <BottomBar />
     </CatalogProvider>
   );
